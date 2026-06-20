@@ -8,7 +8,8 @@ import {
   query,
   where,
   getDocs,
-  getDoc
+  getDoc,
+  serverTimestamp
 } from 'firebase/firestore';
 
 /**
@@ -27,10 +28,10 @@ export const collectionService = {
         stats: {
           cardCount: 0,
           totalValue: 0,
-          lastValuationUpdate: new Date()
+          lastValuationUpdate: serverTimestamp()
         },
-        createdAt: new Date(),
-        updatedAt: new Date()
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
       });
       return docRef.id;
     } catch (error) {
@@ -49,6 +50,50 @@ export const collectionService = {
       return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     } catch (error) {
       console.error('Error getting collections:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Get cards in a collection
+   */
+  async getCollectionCards(collectionId) {
+    try {
+      const cardsRef = collection(db, 'collections', collectionId, 'cards');
+      const snapshot = await getDocs(cardsRef);
+      return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    } catch (error) {
+      console.error('Error getting collection cards:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Add a card to a collection
+   */
+  async addCardToCollection(collectionId, cardData) {
+    try {
+      const cardsRef = collection(db, 'collections', collectionId, 'cards');
+      const docRef = await addDoc(cardsRef, {
+        ...cardData,
+        addedAt: serverTimestamp()
+      });
+      return docRef.id;
+    } catch (error) {
+      console.error('Error adding card to collection:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Remove a card from a collection
+   */
+  async removeCardFromCollection(collectionId, cardId) {
+    try {
+      const cardRef = doc(db, 'collections', collectionId, 'cards', cardId);
+      await deleteDoc(cardRef);
+    } catch (error) {
+      console.error('Error removing card from collection:', error);
       throw error;
     }
   },
@@ -75,7 +120,7 @@ export const collectionService = {
       const docRef = doc(db, 'collections', collectionId);
       await updateDoc(docRef, {
         ...data,
-        updatedAt: new Date()
+        updatedAt: serverTimestamp()
       });
     } catch (error) {
       console.error('Error updating collection:', error);
