@@ -1,0 +1,26 @@
+{
+  "name": "collect-it",
+  "version": "1.0.0",
+  "description": "Premium Pokémon TCG collection management platform",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "functions"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=frontend & npm run dev --workspace=functions",
+    "build": "npm run build --workspace=frontend && npm run build --workspace=functions",
+    "deploy": "npm run deploy --workspace=functions",
+    "frontend": "npm run dev --workspace=frontend",
+    "functions": "npm run dev --workspace=functions"
+  },
+  "keywords": [
+    "pokemon",
+    "tcg",
+    "trading",
+    "collection",
+    "valuation"
+  ],
+  "author": "Collect It Team",
+  "license": "MIT"
+}

@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Users can only read/write their own profile
+    match /users/{userId} {
+      allow read, write: if request.auth.uid == userId;
+    }
+
+    // Collections are readable by owner or if public, writable only by owner
+    match /collections/{collectionId} {
+      allow read: if resource.data.visibility == 'public' || request.auth.uid == resource.data.userId;
+      allow write: if request.auth.uid == resource.data.userId;
+      
+      // Cards subcollection
+      match /cards/{cardId} {
+        allow read: if get(/databases/$(database)/documents/collections/$(collectionId)).data.visibility == 'public' 
+                      || request.auth.uid == get(/databases/$(database)/documents/collections/$(collectionId)).data.userId;
+        allow write: if request.auth.uid == get(/databases/$(database)/documents/collections/$(collectionId)).data.userId;
+      }
+    }
+
+    // Cards catalog is publicly readable (read-only for users)
+    match /cards/{tcgCardId} {
+      allow read: if true;
+      allow write: if false; // Only backend functions can write
+    }
+
+    // Trades are readable/writable by both parties
+    match /pendingTrades/{tradeId} {
+      allow read, write: if request.auth.uid == resource.data.initiatorId 
+                         || request.auth.uid == resource.data.respondentId;
+      allow create: if request.auth.uid == request.resource.data.initiatorId;
+    }
+
+    // Valuations are only readable/writable by owner
+    match /valuations/{valuationId} {
+      allow read, write: if request.auth.uid == resource.data.userId;
+    }
+  }
+}
